@@ -5,6 +5,7 @@ import { WindowsPage } from '../pages/theInternetHerokuApp/WindowsPage';
 import { UploadPage } from '../pages/theInternetHerokuApp/UploadPage';
 import { DownloadPage } from '../pages/theInternetHerokuApp/DownloadPage';
 import { NestedFrames } from '../pages/theInternetHerokuApp/NestedFrames';
+import { IFramePage } from '../pages/theInternetHerokuApp/iFramePage';
 
 test.describe('JS Dialogs', () => {
     test('waitForEvent dialog - inspect type and message before handling', async ({ page }) => {
@@ -24,6 +25,68 @@ test.describe('JS Dialogs', () => {
         await dialog.accept();
 
         await alertsPage.assertResult('You successfully clicked an alert');
+    });
+
+    test.describe('Confirm dialog', () => {
+        test('accepting the confirm dialog', async ({ page }) => {
+            const alertsPage = new AlertsPage(page);
+
+            await alertsPage.goto();
+
+            const dialogPromise = page.waitForEvent('dialog');
+
+            alertsPage.clickConfirmAlertButton();
+
+            const dialog = await dialogPromise;
+
+            await alertsPage.assertDialogType(dialog, 'confirm');
+            await alertsPage.assertDialogMessage(dialog, 'I am a JS Confirm');
+
+            await dialog.accept();
+
+            await alertsPage.assertResult('You clicked: Ok');
+        });
+
+        test('dismissing the confirm dialog', async ({ page }) => {
+            const alertsPage = new AlertsPage(page);
+
+            await alertsPage.goto();
+
+            const dialogPromise = page.waitForEvent('dialog');
+
+            alertsPage.clickConfirmAlertButton();
+
+            const dialog = await dialogPromise;
+
+            await alertsPage.assertDialogType(dialog, 'confirm');
+            await alertsPage.assertDialogMessage(dialog, 'I am a JS Confirm');
+
+            await dialog.dismiss();
+
+            await alertsPage.assertResult('You clicked: Cancel');
+        });
+    });
+
+    test.describe('Prompt dialog', () => {
+        test('accepting the prompt dialog with input', async ({ page }) => {
+            const alertsPage = new AlertsPage(page);
+
+            await alertsPage.goto();
+
+            const dialogPromise = page.waitForEvent('dialog');
+            
+            alertsPage.clickPromptAlertButton();
+            const dialog = await dialogPromise;
+
+            await alertsPage.assertDialogType(dialog, 'prompt');
+            await alertsPage.assertDialogMessage(dialog, 'I am a JS prompt');
+
+            const inputText = 'Hello ;)';
+            await dialog.accept(inputText);
+
+            await alertsPage.assertResult(`You entered: ${inputText}`);
+
+        });
     });
 });
 
@@ -86,7 +149,7 @@ test.describe('New Windows / Popups', () => {
 });
 
 test.describe('Nested frames and iFrames', () => {
-    test.only('Nested frames', async ({ page }) => {
+    test('Nested frames', async ({ page }) => {
         const nestedFrames = new NestedFrames(page);
 
         await nestedFrames.goto();
@@ -94,5 +157,15 @@ test.describe('Nested frames and iFrames', () => {
         await nestedFrames.assertFrameContains('frame-left', 'LEFT');
         await nestedFrames.assertFrameContains('frame-middle', 'MIDDLE');
         await nestedFrames.assertFrameContains('frame-right', 'RIGHT');
+    });
+
+    test('iFrames', async ({ page }) => {
+        const iframes = new IFramePage(page);
+
+        await iframes.goto();
+
+        const text = 'Hello from inside the iframe!';
+        await iframes.typeInEditor(text);
+        await iframes.assertEditorContains(text);
     });
 });
